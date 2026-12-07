@@ -29,7 +29,12 @@ describe("titles for the same work", () => {
     expect(searchTerms(["Graphic Designer"])).toEqual([
       "graphic designer", "visual designer", "creative designer",
     ]);
-    expect(searchTerms(["Graphic Designer", "UI Designer", "Illustrator", "Video Editor"])).toHaveLength(5);
+    const four = searchTerms(["Graphic Designer", "UI Designer", "Illustrator", "Video Editor"]);
+    expect(four.slice(0, 4)).toEqual(["graphic designer", "ui designer", "illustrator", "video editor"]);
+    expect(four).toHaveLength(7);
+    // Every role is searched, the fifth one too.
+    const five = searchTerms(["Graphic Designer", "Web Designer", "UI UX Expert", "Video Editing", "AI Consultant"]);
+    expect(five).toContain("ai consultant");
   });
 });
 

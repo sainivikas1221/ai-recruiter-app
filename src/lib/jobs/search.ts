@@ -15,6 +15,8 @@ import { fetchJSearch, jsearchEnabled } from "./sources/jsearch";
 import { fetchJooble, joobleEnabled } from "./sources/jooble";
 import { fetchHimalayas } from "./sources/himalayas";
 import { fetchJobicy } from "./sources/jobicy";
+import { fetchWorkingNomads } from "./sources/workingnomads";
+import { fetchRemoteOk } from "./sources/remoteok";
 import { ADZUNA_COUNTRY, countryLabel, userPlaces } from "./geo";
 import { searchTerms } from "./roles";
 
@@ -51,6 +53,15 @@ function feedsFor(prefs: Preferences): Feed[] {
 
   feeds.push({ key: "arbeitnow", load: () => fetchArbeitnow(fetchJson) });
 
+  const wantsRemote = prefs.workModes.includes("remote");
+  // Remote-only users: the search sites are asked for remote jobs, not jobs in their city.
+  const remoteOnly = wantsRemote && !prefs.workModes.some((m) => m !== "remote");
+  if (wantsRemote) {
+    // Remote-only boards that publish all their latest jobs in one feed.
+    feeds.push({ key: "workingnomads", load: () => fetchWorkingNomads(fetchJson) });
+    feeds.push({ key: "remoteok", load: () => fetchRemoteOk(fetchJson) });
+  }
+
   // Aggregators search one country at a time: the one the user picked, unless the host pins one.
   const places = userPlaces(prefs.locations);
   const userCountryName = [...places.countries][0] ?? null;
@@ -76,8 +87,8 @@ function feedsFor(prefs: Preferences): Feed[] {
     }
     if (joobleEnabled()) {
       feeds.push({
-        key: `jooble:${q}:${joobleWhere ?? ""}`.toLowerCase(),
-        load: () => fetchJooble(q, joobleWhere, fetchJson),
+        key: `jooble:${q}${remoteOnly ? ":remote" : ""}:${joobleWhere ?? ""}`.toLowerCase(),
+        load: () => fetchJooble(remoteOnly ? `${q} remote` : q, joobleWhere, fetchJson),
       });
     }
   }
@@ -85,8 +96,8 @@ function feedsFor(prefs: Preferences): Feed[] {
   if (jsearchEnabled()) {
     for (const q of terms.slice(0, Math.min(2, prefs.roles.length))) {
       feeds.push({
-        key: `jsearch:${country}:${q}:${where ?? ""}`.toLowerCase(),
-        load: () => fetchJSearch(q, where, country, fetchJson),
+        key: `jsearch:${country}:${q}:${remoteOnly ? "remote" : (where ?? "")}`.toLowerCase(),
+        load: () => fetchJSearch(q, remoteOnly ? null : where, country, fetchJson, { remoteOnly }),
         ttlMs: METERED_TTL_MS,
       });
     }

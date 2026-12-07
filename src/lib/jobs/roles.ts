@@ -12,7 +12,12 @@ const ROLE_GROUPS: string[][] = [
     "creative director", "art director", "design director", "creative head", "associate creative director",
     "group creative director", "creative lead", "creative manager",
   ],
-  ["ui designer", "ux designer", "ui ux designer", "product designer", "interaction designer", "web designer"],
+  ["ui ux designer", "ux designer", "ui designer", "product designer", "ui ux expert", "interaction designer", "web designer"],
+  ["web designer", "website designer", "ui designer", "webflow designer", "wordpress designer", "landing page designer"],
+  [
+    "ai consultant", "ai specialist", "ai automation specialist", "ai solutions consultant", "ai strategist",
+    "generative ai consultant", "ai implementation specialist", "ai automation consultant", "prompt engineer",
+  ],
   ["motion graphics designer", "motion designer", "animator", "video editor", "2d animator"],
   ["illustrator", "digital illustrator", "concept artist"],
   ["video editor", "video producer", "motion graphics designer", "content creator"],
@@ -67,9 +72,9 @@ export function relatedRoles(role: string): string[] {
 
 /**
  * The searches to run for someone's target roles: their own roles first, then the most common
- * other titles for their first role, up to `max` in total.
+ * other titles for their first roles, up to `max` in total.
  */
-export function searchTerms(roles: string[], max = 5): string[] {
+export function searchTerms(roles: string[], max = Math.max(5, Math.min(roles.length, 6) + 3)): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   const add = (t: string) => {
@@ -79,7 +84,8 @@ export function searchTerms(roles: string[], max = 5): string[] {
       out.push(t.trim().toLowerCase());
     }
   };
-  roles.slice(0, 3).forEach(add);
-  for (const role of roles.slice(0, 2)) relatedRoles(role).slice(0, 2).forEach(add);
+  // Every role the user picked is searched (up to 6), then other names for them.
+  roles.slice(0, 6).forEach(add);
+  for (const role of roles.slice(0, 3)) relatedRoles(role).slice(0, 2).forEach(add);
   return out;
 }

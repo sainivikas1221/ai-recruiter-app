@@ -1,6 +1,6 @@
 import type { Preferences } from "@/lib/profile";
 import type { NormalizedJob } from "./types";
-import { inUserPlace, remoteOpenTo, userPlaces, type UserPlaces } from "./geo";
+import { inUserPlace, remoteOpenTo, restrictedElsewhere, soundsHybrid, userPlaces, type UserPlaces } from "./geo";
 import { relatedRoles } from "./roles";
 
 export type RankableJob = Omit<NormalizedJob, "postedAt"> & {
@@ -25,7 +25,7 @@ const SYNONYMS: Record<string, string> = {
   ui: "ui-ux", designer: "design", analytics: "analyst", analysis: "analyst", pm: "product",
   sre: "reliability", devops: "devops", bi: "business-intelligence", qa: "quality",
   graphics: "graphic", designers: "design", designing: "design", artists: "artist",
-  editors: "editor", executives: "executive", writers: "writer", managers: "manager",
+  editors: "editor", editing: "editor", expert: "specialist", experts: "specialist", executives: "executive", writers: "writer", managers: "manager",
 };
 
 // Words that say what level or kind of job it is but not what the work is. A "Graphic Designer"
@@ -155,11 +155,15 @@ export function scoreJob(
   // Location and work mode.
   const wantsRemote = prefs.workModes.includes("remote");
   const wantsInPerson = prefs.workModes.includes("hybrid") || prefs.workModes.includes("onsite");
+  // A "remote" listing whose description asks for office days is really hybrid.
+  const workMode = job.workMode === "remote" && soundsHybrid(job.description) ? "hybrid" : job.workMode;
+  // Someone who only wants remote work sees only jobs that are clearly 100% remote.
+  if (wantsRemote && !wantsInPerson && workMode !== "remote") return null;
   const where = inUserPlace(job.location, places);
   let placeScore: number;
   let local = false;
-  if (job.workMode === "remote") {
-    if (where === "city") {
+  if (workMode === "remote") {
+    if (where === "city" && !restrictedElsewhere(job.description, places)) {
       placeScore = 1;
       local = true;
       reasons.push(`Remote, based in ${job.location}`);
@@ -168,13 +172,13 @@ export function scoreJob(
     } else {
       // Only remote jobs someone living in the user's places is allowed to take.
       const open = remoteOpenTo(job.location, places);
-      if (!open) return null;
+      if (!open || restrictedElsewhere(`${job.title}\n${job.description ?? ""}`, places)) return null;
       placeScore = open === "country" ? 0.9 : 0.7;
       local = open === "country";
       reasons.push(open === "country" ? `Remote, open in ${job.location}` : "Remote, open worldwide");
     }
   } else if (where === "city" || (where === "country" && places.cities.size === 0)) {
-    if (job.workMode && !prefs.workModes.includes(job.workMode) && !wantsInPerson) return null;
+    if (workMode && !prefs.workModes.includes(workMode) && !wantsInPerson) return null;
     placeScore = 1;
     local = true;
     reasons.push(`In ${job.location}`);

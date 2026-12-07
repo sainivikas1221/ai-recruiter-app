@@ -39,14 +39,16 @@ export async function fetchJSearch(
   where: string | null,
   country: string,
   fetchJson: FetchJson,
+  opts: { remoteOnly?: boolean } = {},
 ): Promise<NormalizedJob[]> {
   const params = new URLSearchParams({
-    query: where ? `${search} jobs in ${where}` : `${search} jobs`,
+    query: opts.remoteOnly ? `remote ${search} jobs` : where ? `${search} jobs in ${where}` : `${search} jobs`,
     // 10 jobs per page, each page one request of the free monthly allowance.
     num_pages: "2",
     country,
     date_posted: "month",
   });
+  if (opts.remoteOnly) params.set("work_from_home", "true");
   const host = process.env.JSEARCH_API_HOST ?? "jsearch.p.rapidapi.com";
   // JSearch v5 replaced /search with /search-v2, which nests the jobs under data.jobs.
   const res = (await fetchJson(`https://${host}/search-v2?${params}`, {
