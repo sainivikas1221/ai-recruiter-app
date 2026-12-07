@@ -24,6 +24,8 @@ const SOURCE_LABELS: Record<string, string> = {
   jooble: "Jooble",
   himalayas: "Himalayas",
   jobicy: "Jobicy",
+  workingnomads: "Working Nomads",
+  remoteok: "Remote OK",
 };
 
 // Sources whose terms ask for a visible link back to them.
@@ -31,6 +33,8 @@ const SOURCE_HOMES: Record<string, string> = {
   remotive: "https://remotive.com",
   himalayas: "https://himalayas.app",
   jobicy: "https://jobicy.com",
+  workingnomads: "https://www.workingnomads.com",
+  remoteok: "https://remoteok.com",
 };
 
 function salary(job: RankedJob) {

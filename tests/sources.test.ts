@@ -4,9 +4,37 @@ import { fetchLever } from "@/lib/jobs/sources/lever";
 import { fetchAshby } from "@/lib/jobs/sources/ashby";
 import { fetchRemotive } from "@/lib/jobs/sources/remotive";
 import { fetchArbeitnow } from "@/lib/jobs/sources/arbeitnow";
+import { fetchWorkingNomads } from "@/lib/jobs/sources/workingnomads";
+import { fetchRemoteOk } from "@/lib/jobs/sources/remoteok";
 
 // Trimmed copies of each API's documented response shape.
 const fixtures: Record<string, unknown> = {
+  "https://www.workingnomads.com/api/exposed_jobs/": [
+    {
+      url: "https://www.workingnomads.com/jobs/ai-consultant-acme",
+      title: "AI Consultant",
+      description: "<p>Advise clients</p>",
+      company_name: "Acme",
+      category_name: "Consulting",
+      tags: "ai",
+      location: "Global",
+      pub_date: "2026-12-01T10:00:00",
+    },
+  ],
+  "https://remoteok.com/api": [
+    { legal: "API Terms of Service" },
+    {
+      id: "1100",
+      epoch: 1764900000,
+      company: "Globex",
+      position: "Video Editor",
+      description: "<p>Edit videos</p>",
+      location: "",
+      salary_min: 40000,
+      salary_max: 0,
+      url: "https://remoteok.com/remote-jobs/1100",
+    },
+  ],
   "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true": {
     jobs: [
       {
@@ -119,6 +147,18 @@ describe("job sources", () => {
     const jobs = await fetchAshby("initech", "Initech", fetchJson);
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ workMode: "onsite", salaryMin: 70000, salaryCurrency: "GBP" });
+  });
+
+  it("normalizes Working Nomads", async () => {
+    const [j] = await fetchWorkingNomads(fetchJson);
+    expect(j).toMatchObject({ source: "workingnomads", externalId: "ai-consultant-acme", location: "Global", workMode: "remote" });
+    expect(j.description).toBe("Advise clients");
+  });
+
+  it("normalizes Remote OK and skips its legal notice", async () => {
+    const jobs = await fetchRemoteOk(fetchJson);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ title: "Video Editor", location: "Remote", salaryMin: 40000, salaryMax: null, salaryCurrency: "USD" });
   });
 
   it("normalizes Remotive with parsed salary", async () => {
